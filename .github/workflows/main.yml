@@ -1,0 +1,76 @@
+name: Flutter Build
+run-name: Flutter ${{ inputs.build_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: ID build (dari bot)
+        required: true
+      zip_path:
+        description: Lokasi zip project di repo
+        required: true
+      target:
+        description: apk / aab / both
+        required: true
+        default: apk
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Ekstrak project
+        env:
+          ZIP_PATH: ${{ inputs.zip_path }}
+        run: |
+          mkdir -p proj
+          unzip -q "$ZIP_PATH" -d proj
+          P=$(find proj -name pubspec.yaml -not -path '*/.*' -not -path '*/node_modules/*' | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          if [ -z "$P" ]; then echo "pubspec.yaml tidak ditemukan"; exit 1; fi
+          echo "PROJECT_DIR=$(dirname "$P")" >> "$GITHUB_ENV"
+
+      - name: Siapkan Android dan dependency
+        run: |
+          cd "$PROJECT_DIR"
+          NAME=$(grep -m1 '^name:' pubspec.yaml | sed 's/name:[[:space:]]*//' | tr -d '\r"'"'"' ')
+          if [ ! -d android ]; then
+            flutter create --platforms=android --project-name "$NAME" .
+          fi
+          flutter pub get
+
+      - name: Build
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          cd "$PROJECT_DIR"
+          if [ "$TARGET" = "apk" ] || [ "$TARGET" = "both" ]; then
+            flutter build apk --release
+          fi
+          if [ "$TARGET" = "aab" ] || [ "$TARGET" = "both" ]; then
+            flutter build appbundle --release
+          fi
+
+      - name: Simpan hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-result
+          path: |
+            ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+            ${{ env.PROJECT_DIR }}/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
