@@ -32,6 +32,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.35.7'
           channel: stable
           cache: true
 
@@ -53,26 +54,6 @@ jobs:
             flutter create --platforms=android --project-name "$NAME" .
           fi
           flutter pub get
-
-      - name: Upgrade Gradle wrapper
-        run: |
-          cd "$PROJECT_DIR/android"
-          F=gradle/wrapper/gradle-wrapper.properties
-          if [ -f "$F" ]; then
-            sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip#' "$F"
-            cat "$F"
-          fi
-
-      - name: Upgrade AGP
-        run: |
-          cd "$PROJECT_DIR/android"
-          for f in settings.gradle settings.gradle.kts; do
-            [ -f "$f" ] && sed -i -E 's/(com\.android\.application"\)?[[:space:]]*version[[:space:]]*")[0-9.]+/\19.1.1/' "$f"
-          done
-          for f in build.gradle build.gradle.kts; do
-            [ -f "$f" ] && sed -i -E 's/(com\.android\.tools\.build:gradle:)[0-9.]+/\19.1.1/' "$f"
-          done
-          grep -n "com.android" settings.gradle* build.gradle* || true
 
       - name: Build
         env:
