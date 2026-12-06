@@ -54,6 +54,15 @@ jobs:
           fi
           flutter pub get
 
+      - name: Upgrade Gradle wrapper
+        run: |
+          cd "$PROJECT_DIR/android"
+          F=gradle/wrapper/gradle-wrapper.properties
+          if [ -f "$F" ]; then
+            sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip#' "$F"
+            cat "$F"
+          fi
+
       - name: Build
         env:
           TARGET: ${{ inputs.target }}
