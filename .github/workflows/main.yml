@@ -63,6 +63,17 @@ jobs:
             cat "$F"
           fi
 
+      - name: Upgrade AGP
+        run: |
+          cd "$PROJECT_DIR/android"
+          for f in settings.gradle settings.gradle.kts; do
+            [ -f "$f" ] && sed -i -E 's/(com\.android\.application"\)?[[:space:]]*version[[:space:]]*")[0-9.]+/\19.1.1/' "$f"
+          done
+          for f in build.gradle build.gradle.kts; do
+            [ -f "$f" ] && sed -i -E 's/(com\.android\.tools\.build:gradle:)[0-9.]+/\19.1.1/' "$f"
+          done
+          grep -n "com.android" settings.gradle* build.gradle* || true
+
       - name: Build
         env:
           TARGET: ${{ inputs.target }}
